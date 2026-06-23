@@ -468,7 +468,7 @@ import re
 def reconstruct_latex(mvg_text):
     viewbox = re.search(r'viewbox 0 0 ([\d.]+) ([\d.]+)', mvg_text)
     if not viewbox: return None
-    vw, vh = float(viewbox.group(1)), float(viewbox.group(2))
+    vh = float(viewbox.group(2))
     
     elements = []
     blocks = re.findall(r'push graphic-context(.*?)pop graphic-context', mvg_text, re.DOTALL)
@@ -516,7 +516,6 @@ def reconstruct_latex(mvg_text):
     h_lines = [l for l in line_elems if abs(l['y2'] - l['y1']) <= 2 and (l['x2'] - l['x1']) > base_size * 1.5]
     d_lines_filtered = []
     for dl in d_lines:
-        is_sqrt_part = False
         for hl in line_elems:
             # Touching another line
             if abs(dl['x2'] - hl['x1']) < 3 or abs(dl['x1'] - hl['x1']) < 3 or abs(dl['x1'] - hl['x2']) < 3:
@@ -653,7 +652,7 @@ def process_embedded_images(images):
     sections = []
     # Use max_workers=8 to match the dyno CPU core count and accelerate batch processing
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        results = list(executor.map(_process_item, images))
+        results = list(executor.map(process_single_image, images))
     
     for res in results:
         if res:
@@ -935,7 +934,6 @@ def extract_equations_from_ooxml(filepath, doc_type='pptx'):
                     # Also find standalone oMath (not inside oMathPara)
                     for omath in root.iter(_omml_tag('oMath')):
                         # Skip if already processed inside oMathPara
-                        parent_tags = set()
                         # Simple check: see if this oMath's latex is already captured
                         latex = _omml_to_latex(omath).strip()
                         if latex and latex not in equations:
